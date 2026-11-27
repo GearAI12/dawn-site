@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>תכבו את השעון | Dawn</title>
+<meta name="description" content="השעון מצלצל ונכבה רק אחרי 5 סקוואטים מול המצלמה. נסו עכשיו בדפדפן, בלי להתקין כלום.">
+<link rel="canonical" href="https://dawnapp.co.il/challenge/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dawn">
+<meta property="og:title" content="תכבו את השעון">
+<meta property="og:description" content="השעון מצלצל ונכבה רק אחרי 5 סקוואטים מול המצלמה. כמה זמן ייקח לכם?">
+<meta property="og:url" content="https://dawnapp.co.il/challenge/">
+<meta property="og:image" content="https://dawnapp.co.il/assets/app-icon.png">
+<meta property="og:locale" content="he_IL">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0B0B0F">
+<link rel="icon" type="image/png" href="../assets/app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap">
+<style>
+  :root{
+    --bg:#0B0B0F;
+    --surface:#17171E;
+    --text:#FFFFFF;
+    --dim:#8A8A99;
+    --accent:#FFCC00;
+    --accent-deep:#F5B800;
+    --ok:#34C759;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:'Heebo',-apple-system,'Segoe UI',Arial,sans-serif;
+    background:var(--bg);color:var(--text);
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+  }
+  a{color:inherit}
+  main{
+    max-width:460px;margin:0 auto;min-height:100%;
+    padding:max(20px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;
+  }
+  .screen{display:none;flex:1;flex-direction:column;align-items:center;text-align:center}
+  body[data-state="intro"] #intro,
+  body[data-state="ring"] #ring,
+  body[data-state="done"] #done,
+  body[data-state="quit"] #quit,
+  body[data-state="error"] #error{display:flex}
+
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;text-decoration:none;align-self:flex-start}
+  .brand img{width:30px;height:30px;border-radius:8px}
+
+  /* intro */
+  .clock{
+    font-size:clamp(84px,27vw,124px);font-weight:900;line-height:1;letter-spacing:-2px;
+    font-variant-numeric:tabular-nums;margin-top:auto;direction:ltr;
+  }
+  .bell{color:var(--accent);font-weight:700;font-size:15px;letter-spacing:.04em;margin-top:10px}
+  h1{font-size:clamp(34px,10vw,44px);font-weight:900;line-height:1.1;margin-top:26px;text-wrap:balance}
+  h2{font-size:clamp(30px,9vw,40px);font-weight:900;line-height:1.12;text-wrap:balance}
+  .lead{color:#C9C9D2;font-size:18px;margin-top:14px;max-width:21em;text-wrap:pretty}
+  .btn{
+    appearance:none;border:0;cursor:pointer;font:inherit;
+    width:100%;height:72px;border-radius:999px;
+    background:var(--accent);color:#000;font-size:22px;font-weight:900;
+    margin-top:30px;transition:transform .12s ease,background .12s ease;
+  }
+  .btn:active{transform:scale(.98);background:var(--accent-deep)}
+  .btn:focus-visible,.link:focus-visible,.badge:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .btn.ghost{background:var(--surface);color:var(--text);height:60px;font-size:18px;font-weight:700;margin-top:12px}
+  .fine{color:var(--dim);font-size:13.5px;margin-top:14px;max-width:26em;margin-bottom:auto}
+  .link{
+    appearance:none;background:none;border:0;cursor:pointer;font:inherit;
+    color:var(--dim);font-size:15px;text-decoration:underline;text-underline-offset:3px;
+    padding:12px;margin-top:6px;
+  }
+
+  /* ring */
+  .ringbar{width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .live{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--accent)}
+  .live i{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px;color:var(--text);direction:ltr}
+  .cam{
+    position:relative;width:100%;aspect-ratio:3/4;max-height:58vh;
+    background:var(--surface);border-radius:28px;overflow:hidden;
+  }
+  .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .hint{
+    position:absolute;inset-inline:14px;bottom:14px;
+    background:rgba(11,11,15,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border-radius:16px;padding:10px 14px;font-size:15px;font-weight:500;
+  }
+  .hint:empty{display:none}
+  .count{
+    font-size:clamp(64px,20vw,88px);font-weight:900;line-height:1;margin-top:18px;
+    font-variant-numeric:tabular-nums;direction:ltr;
+  }
+  .count span{display:inline-block;transition:transform .18s ease,color .18s ease}
+  .count.bump span{transform:scale(1.25);color:var(--accent)}
+  .count small{font-size:.5em;color:var(--dim);font-weight:700}
+  .label{color:var(--dim);font-size:16px;font-weight:500;margin-top:4px}
+
+  /* done / quit / error */
+  .check{
+    width:104px;height:104px;border-radius:50%;background:var(--ok);
+    display:flex;align-items:center;justify-content:center;margin:auto 0 26px;
+    animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .check svg{width:52px;height:52px}
+  @keyframes pop{from{transform:scale(.3);opacity:0}}
+  .spacer{margin-top:auto}
+  .big{font-size:20px;color:#C9C9D2;margin-top:12px}
+  .big b{color:var(--text);font-weight:900}
+  .pitch{color:var(--dim);font-size:16px;margin-top:18px;max-width:22em;text-wrap:pretty}
+  .badges{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+  .badge{display:inline-block;border-radius:10px}
+  .badge img{height:54px;width:auto;display:block}
+  .tail{margin-top:10px;margin-bottom:auto;width:100%}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-state="intro">
+<main>
+
+  <section class="screen" id="intro">
+    <a class="brand" href="/"><img src="../assets/app-icon.png" alt="">Dawn</a>
+    <div class="clock" id="now">06:00</div>
+    <h1>תכבו את השעון</h1>
+    <p class="lead">השעון יצלצל. הוא נכבה רק אחרי 5 סקוואטים מול המצלמה. אין כפתור כיבוי ואין נודניק.</p>
+    <button class="btn" id="start" type="button">התחילו</button>
+    <p class="fine">הגבירו את הווליום והשעינו את הטלפון כך שיראו את כל הגוף. המצלמה נשארת במכשיר שלכם: שום דבר לא נשלח ולא נשמר.</p>
+  </section>
+
+  <section class="screen" id="ring">
+    <div class="ringbar">
+      <div class="live"><i></i><span>השעון מצלצל</span></div>
+      <div class="timer" id="timer">00:00</div>
+    </div>
+    <div class="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="hint" id="hint" role="status">מכינים את המצלמה...</div>
+    </div>
+    <div class="count" id="count"><span id="reps">0</span> <small>/ 5</small></div>
+    <div class="label">סקוואטים</div>
+    <button class="link" id="giveup" type="button">ויתרתי</button>
+  </section>
+
+  <section class="screen" id="done">
+    <div class="check" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </div>
+    <h2>השעון נכבה</h2>
+    <p class="big">לקח לכם <b id="secs">0</b> שניות לקום.</p>
+    <p class="pitch">ככה נראה כל בוקר עם Dawn. יש 10 משימות לבחירה, והשעון לא נכבה עד שעושים אותן.</p>
+    <div class="badges">
+      <a class="badge apple" target="_blank" rel="noopener"><img src="../assets/badge-appstore-he.svg" alt="הורידו ב-App Store"></a>
+      <a class="badge play" target="_blank" rel="noopener"><img src="../assets/badge-googleplay-he.png" alt="קבלו את זה ב-Google Play"></a>
+    </div>
+    <div class="tail">
+      <button class="btn ghost" id="share" type="button">אתגרו חבר</button>
+      <button class="link again" type="button">עוד סיבוב</button>
+    </div>
+  </section>
+
+  <section class="screen" id="quit">
+    <h2 class="spacer">בבוקר אמיתי אין כפתור כזה</h2>
+    <p class="pitch">ב-Dawn השעון ממשיך לצלצל עד שהמשימה נעשית. בגלל זה קמים.</p>
+    <div class="badges">
+      <a class="badge apple" target="_blank" rel="noopener"><img src="../assets/badge-appstore-he.svg" alt="הורידו ב-App Store"></a>
+      <a class="badge play" target="_blank" rel="noopener"><img src="../assets/badge-googleplay-he.png" alt="קבלו את זה ב-Google Play"></a>
+    </div>
+    <div class="tail">
+      <button class="btn ghost again" type="button">נסו שוב</button>
+    </div>
+  </section>
+
+  <section class="screen" id="error">
+    <h2 class="spacer">בלי מצלמה אי אפשר לכבות את השעון</h2>
+    <p class="pitch" id="errtext">צריך לאשר גישה למצלמה כדי לספור את הסקוואטים. התמונה לא יוצאת מהמכשיר.</p>
+    <div class="tail">
+      <button class="btn again" type="button">נסו שוב</button>
+    </div>
+    <div class="badges" style="margin-bottom:auto">
+      <a class="badge apple" target="_blank" rel="noopener"><img src="../assets/badge-appstore-he.svg" alt="הורידו ב-App Store"></a>
+      <a class="badge play" target="_blank" rel="noopener"><img src="../assets/badge-googleplay-he.png" alt="קבלו את זה ב-Google Play"></a>
+    </div>
+  </section>
+
+</main>
+
+<audio id="alarm" src="alarm.mp3" loop preload="auto"></audio>
+<audio id="ding" src="done.mp3" preload="auto"></audio>
+
+<script type="module">
+const TARGET = 5;
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+// Knee angle (hip, knee, ankle), same idea as the app: under DOWN is the
+// bottom of a squat, over UP is standing. A rep needs a short hold at the
+// bottom and a gap from the previous rep, so a twitch does not count.
+const DOWN = 115, UP = 145, MIN_HOLD = 200, MIN_GAP = 600, SMOOTH_MS = 80;
+
+const $ = (id) => document.getElementById(id);
+const body = document.body, video = $('video'), overlay = $('overlay');
+const alarm = $('alarm'), ding = $('ding'), hint = $('hint');
+const params = new URLSearchParams(location.search);
+const clip = (params.get('clip') || '').replace(/[^a-z0-9_-]/gi, '');   // local test footage instead of the camera
+const debug = params.has('debug');
+if (params.has('mute')) { alarm.muted = true; ding.muted = true; }
+
+let landmarker = null, stream = null, raf = 0, wake = null;
+let reps = 0, isDown = false, downSince = 0, lastRep = 0, smoothed = null;
+let startedAt = 0, lastVideoTime = -1, lastFrameAt = 0, running = false;
+
+// store links, tagged so installs from this page show up as their own source
+const apple = 'https://apps.apple.com/il/app/id6804829042?ct=challenge&mt=8';
+const play = 'https://play.google.com/store/apps/details?id=com.dawnwake.app&referrer=' +
+  encodeURIComponent('utm_source=challenge&utm_medium=web&utm_campaign=challenge');
+document.querySelectorAll('.apple').forEach((a) => (a.href = apple));
+document.querySelectorAll('.play').forEach((a) => (a.href = play));
+const ua = navigator.userAgent || '';
+const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(ua);
+if (isIOS) document.querySelectorAll('.play').forEach((a) => (a.hidden = true));
+if (isAndroid) document.querySelectorAll('.apple').forEach((a) => (a.hidden = true));
+
+function tickClock() {
+  const d = new Date();
+  $('now').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+tickClock(); setInterval(tickClock, 10000);
+
+function setState(s) { body.dataset.state = s; window.scrollTo(0, 0); }
+
+async function loadModel() {
+  if (landmarker) return landmarker;
+  const { FilesetResolver, PoseLandmarker } = await import(MP + '/vision_bundle.mjs');
+  const files = await FilesetResolver.forVisionTasks(MP + '/wasm');
+  const make = (delegate) => PoseLandmarker.createFromOptions(files, {
+    baseOptions: { modelAssetPath: MODEL, delegate },
+    runningMode: 'VIDEO', numPoses: 1,
+  });
+  try { landmarker = await make('GPU'); } catch (e) { landmarker = await make('CPU'); }
+  return landmarker;
+}
+
+async function openCamera() {
+  if (clip) {
+    video.src = clip + '.mp4'; video.loop = true;
+    await video.play();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw Object.assign(new Error('unsupported'), { name: 'Unsupported' });
+  }
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false,
+  });
+  video.srcObject = stream;
+  await video.play();
+}
+
+function stopAll() {
+  running = false;
+  cancelAnimationFrame(raf);
+  alarm.pause(); alarm.currentTime = 0;
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  video.pause(); video.srcObject = null; video.removeAttribute('src');
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+}
+
+async function start() {
+  reps = 0; isDown = false; smoothed = null; lastRep = 0; lastVideoTime = -1; startedAt = 0; lastFrameAt = 0;
+  $('reps').textContent = '0'; $('timer').textContent = '00:00';
+  hint.textContent = 'מכינים את המצלמה...';
+  setState('ring');
+  // the alarm starts inside the tap, so the browser lets it play
+  alarm.volume = 1; alarm.play().catch(() => {});
+  try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  try {
+    await Promise.all([openCamera(), loadModel()]);
+  } catch (e) {
+    stopAll();
+    const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    const none = e && (e.name === 'NotFoundError' || e.name === 'Unsupported' || e.name === 'OverconstrainedError');
+    $('errtext').textContent = denied
+      ? 'צריך לאשר גישה למצלמה כדי לספור את הסקוואטים. התמונה לא יוצאת מהמכשיר.'
+      : none
+        ? 'לא מצאנו מצלמה בדפדפן הזה. נסו לפתוח את העמוד בספארי או בכרום.'
+        : 'משהו לא נטען. בדקו את החיבור ונסו שוב.';
+    setState('error');
+    return;
+  }
+  if (body.dataset.state !== 'ring') { stopAll(); return; }   // gave up while loading
+  hint.textContent = 'התרחקו עד שרואים אתכם מהראש עד הרגליים';
+  if (params.has('manual')) { window.__frame = processFrame; return; }   // test driver steps the frames itself
+  running = true;
+  raf = requestAnimationFrame(loop);
+}
+
+function angle3(a, b, c) {
+  const u = [a.x - b.x, a.y - b.y, a.z - b.z], v = [c.x - b.x, c.y - b.y, c.z - b.z];
+  const dot = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const m = Math.hypot(...u) * Math.hypot(...v);
+  return m ? (Math.acos(Math.max(-1, Math.min(1, dot / m))) * 180) / Math.PI : null;
+}
+
+// landmark indices: hips 23/24, knees 25/26, ankles 27/28
+function kneeAngle(lm, world) {
+  const out = [];
+  for (const [h, k, a] of [[23, 25, 27], [24, 26, 28]]) {
+    if (Math.min(lm[h].visibility, lm[k].visibility, lm[a].visibility) < 0.5) continue;
+    const v = angle3(world[h], world[k], world[a]);
+    if (v != null) out.push(v);
+  }
+  return out.length ? out.reduce((s, v) => s + v, 0) / out.length : null;
+}
+
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24],
+  [23, 25], [25, 27], [24, 26], [26, 28]];
+function draw(lm) {
+  const w = video.videoWidth, h = video.videoHeight;
+  if (overlay.width !== w) { overlay.width = w; overlay.height = h; }
+  const ctx = overlay.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  if (!lm) return;
+  ctx.lineWidth = Math.max(3, w / 120); ctx.lineCap = 'round';
+  ctx.strokeStyle = isDown ? '#FFCC00' : 'rgba(255,255,255,.9)';
+  ctx.fillStyle = ctx.strokeStyle;
+  for (const [a, b] of BONES) {
+    if (lm[a].visibility < 0.5 || lm[b].visibility < 0.5) continue;
+    ctx.beginPath(); ctx.moveTo(lm[a].x * w, lm[a].y * h); ctx.lineTo(lm[b].x * w, lm[b].y * h); ctx.stroke();
+  }
+  for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+    if (lm[i].visibility < 0.5) continue;
+    ctx.beginPath(); ctx.arc(lm[i].x * w, lm[i].y * h, ctx.lineWidth * 1.1, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function loop(now) {
+  if (!running) return;
+  raf = requestAnimationFrame(loop);
+  if (video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  processFrame(now);
+}
+
+function processFrame(now) {
+  const res = landmarker.detectForVideo(video, now);
+  const lm = res.landmarks && res.landmarks[0], world = res.worldLandmarks && res.worldLandmarks[0];
+  draw(lm);
+
+  if (!startedAt) startedAt = now;
+  const t = Math.floor((now - startedAt) / 1000);
+  $('timer').textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+
+  const raw = lm && world ? kneeAngle(lm, world) : null;
+  if (raw == null) {
+    downSince = 0; isDown = false;
+    hint.textContent = lm ? 'התרחקו קצת, צריך לראות גם את הרגליים' : 'התרחקו עד שרואים אתכם מהראש עד הרגליים';
+    return;
+  }
+  // smoothing by elapsed time, so a slow phone at 10 frames a second reacts as fast as a quick one
+  const k = smoothed == null ? 1 : 1 - Math.exp(-(now - lastFrameAt) / SMOOTH_MS);
+  smoothed = smoothed == null ? raw : smoothed + (raw - smoothed) * k;
+  lastFrameAt = now;
+  if (debug) {
+    hint.textContent = Math.round(smoothed) + '°' + (isDown ? ' down' : '');
+    (window.__dbg ||= []).push([+video.currentTime.toFixed(2), Math.round(raw), Math.round(smoothed), reps]);
+  }
+  else hint.textContent = reps === 0 && !isDown ? 'מעולה. עכשיו סקוואט: למטה ולמעלה' : '';
+
+  if (!isDown && smoothed < DOWN) { isDown = true; downSince = now; }
+  else if (isDown && smoothed > UP) {
+    const held = now - downSince >= MIN_HOLD;
+    isDown = false;
+    if (held && now - lastRep > MIN_GAP) { lastRep = now; countRep(now); }
+  }
+}
+
+function countRep(now) {
+  reps += 1;
+  $('reps').textContent = reps;
+  const c = $('count'); c.classList.add('bump'); setTimeout(() => c.classList.remove('bump'), 220);
+  navigator.vibrate?.(40);
+  if (reps >= TARGET) finish(now);
+}
+
+let lastSecs = 0;
+function finish(now) {
+  lastSecs = Math.max(1, Math.round((now - startedAt) / 1000));
+  stopAll();
+  $('secs').textContent = lastSecs;
+  ding.currentTime = 0; ding.play().catch(() => {});
+  navigator.vibrate?.([60, 60, 120]);
+  setState('done');
+}
+
+$('start').addEventListener('click', start);
+$('giveup').addEventListener('click', () => { stopAll(); setState('quit'); });
+document.querySelectorAll('.again').forEach((b) => b.addEventListener('click', start));
+$('share').addEventListener('click', async () => {
+  const url = 'https://dawnapp.co.il/challenge/';
+  const text = 'כיביתי את השעון של Dawn ב-' + lastSecs + ' שניות. נראה אתכם:';
+  try {
+    if (navigator.share) await navigator.share({ text, url });
+    else { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'הקישור הועתק'; }
+  } catch (e) {}
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && body.dataset.state === 'ring') { stopAll(); setState('intro'); }
+});
+</script>
+</body>
+</html>
